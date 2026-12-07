@@ -1,0 +1,77 @@
+suite: argocd-repo-creds-oci ServiceAccount, SecretStore, and ExternalSecret
+templates:
+  - repo-creds-oci-serviceaccount.yaml
+  - repo-creds-oci-secret-store.yaml
+  - repo-creds-oci-external-secret.yaml
+tests:
+  - it: renders argocd-repo-creds-oci-secret ServiceAccount
+    template: repo-creds-oci-serviceaccount.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: argocd-repo-creds-oci-secret
+      - equal:
+          path: metadata.namespace
+          value: argocd
+
+  - it: renders argocd-repo-creds-oci-openbao SecretStore with vault config
+    template: repo-creds-oci-secret-store.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: argocd-repo-creds-oci-openbao
+      - equal:
+          path: metadata.namespace
+          value: argocd
+      - equal:
+          path: spec.provider.vault.server
+          value: http://k8s-openbao.openbao.svc:8200
+      - equal:
+          path: spec.provider.vault.path
+          value: kv
+      - equal:
+          path: spec.provider.vault.version
+          value: v2
+      - equal:
+          path: spec.provider.vault.auth.kubernetes.mountPath
+          value: kubernetes
+      - equal:
+          path: spec.provider.vault.auth.kubernetes.role
+          value: argocd-repo-creds-oci
+      - equal:
+          path: spec.provider.vault.auth.kubernetes.serviceAccountRef.name
+          value: argocd-repo-creds-oci-secret
+
+  - it: renders argocd-repo-creds-oci ExternalSecret templating a repo-creds Secret from OpenBao
+    template: repo-creds-oci-external-secret.yaml
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: argocd
+      - equal:
+          path: spec.target.template.metadata.labels["argocd.argoproj.io/secret-type"]
+          value: repo-creds
+      - equal:
+          path: spec.target.template.data.type
+          value: helm
+      - equal:
+          path: spec.target.template.data.enableOCI
+          value: "true"
+      - equal:
+          path: spec.target.template.data.url
+          value: registry.morrisons.site/charts
+      - equal:
+          path: spec.target.template.data.username
+          value: k8s-argocd
+      - equal:
+          path: spec.target.template.data.password
+          value: "{{ .password }}"
+      - equal:
+          path: spec.data[0].remoteRef.key
+          value: homelab/service/k8s-zot/k8s-argocd/zot-pull
+      - equal:
+          path: spec.secretStoreRef.name
+          value: argocd-repo-creds-oci-openbao
+      - equal:
+          path: spec.secretStoreRef.kind
+          value: SecretStore

@@ -1,0 +1,9 @@
+suite: root Application
+templates:
+  - root-app.yaml
+tests:
+  - it: renders root Application with repoURL pointing at k8s-apps
+    asserts:
+      - equal:
+          path: spec.source.repoURL
+          value: https://github.com/mattjmorrison-homelab/k8s-apps
