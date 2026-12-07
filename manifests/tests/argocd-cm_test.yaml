@@ -1,0 +1,9 @@
+suite: argocd-cm
+templates:
+  - argocd-cm.yaml
+tests:
+  - it: renders argocd-cm with a 3m reconciliation timeout
+    asserts:
+      - equal:
+          path: data["timeout.reconciliation"]
+          value: 3m
